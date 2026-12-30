@@ -13,7 +13,6 @@ use tracing_subscriber::{fmt, EnvFilter};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // 1. Инициализация JSON-логирования (СТРОГО ОДИН РАЗ)
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info"));
     
@@ -26,12 +25,10 @@ async fn main() -> anyhow::Result<()> {
         .with_env_filter(filter)
         .init();
 
-    // 2. Чтение конфигурации
     let cfg_raw = std::fs::read_to_string("config/config.yaml")
         .or_else(|_| std::fs::read_to_string("config.yaml"))?;
     let cfg: AppConfig = serde_yaml::from_str(&cfg_raw)?;
 
-    // 3. Инициализация адаптеров
     let storage = Arc::new(PostgresStorage::new(&cfg.postgres.dsn, &cfg.postgres.table).await?);
     storage.connect().await?;
 
@@ -55,10 +52,16 @@ async fn main() -> anyhow::Result<()> {
         .cloned()
         .ok_or_else(|| anyhow::anyhow!("user schema not found"))?;
 
-    let migrator = Arc::new(ConfigSchemaMigrator::new(user_schema));
+    let migrator = Arc::new(ConfigSchemaMigrator::new(user_schema.clone()));
+    
+    // Создаем индексы из конфигурации
+    if !user_schema.indexes.is_empty() {
+        storage.create_indexes(&user_schema.indexes).await?;
+        tracing::info!("Created {} indexes for schema '{}'", user_schema.indexes.len(), user_schema.name);
+    }
+    
     let service = Arc::new(EntityService::new(storage, cache, bus, migrator, "user".to_string()));
 
-    // 4. Запуск сервера
     let state = AppState { service };
     let app = create_app_router(state);
 

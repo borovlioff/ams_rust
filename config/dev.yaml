@@ -13,19 +13,89 @@ kafka:
   group: "dev-group"
 schemas:
   - name: "user"
+    entity_type: "temporal"
     current_version: 3
     versions:
       - version: 1
         fields:
-          name: { type: "string", required: true }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
       - version: 2
         fields:
-          name: { type: "string", required: true }
-          email: { type: "string", required: false }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
+          email: 
+            type: 
+              character_varying: 255
+            required: true
+            unique: true
         migration_from: 1
       - version: 3
         fields:
-          name: { type: "string", required: true }
-          email: { type: "string", required: true }
-          phone: { type: "string", required: false }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
+          email: 
+            type: 
+              character_varying: 255
+            required: true
+            unique: true
+          phone: 
+            type: "text"
+            required: false
+          age:
+            type: "small_integer"
+            required: false
+            min: 0
+            max: 120
+          balance:
+            type: "money"
+            required: false
+          is_active:
+            type: "boolean"
+            required: false
+            default: true
+          created_at:
+            type: 
+              timestamp:
+                with_time_zone: true
+            required: false
+          user_uuid:
+            type: "uuid"
+            required: false
+          metadata:
+            type: "jsonb"
+            required: false
+          tags:
+            type: 
+              array:
+                element_type: "text"
+                dimensions: 1
+            required: false
         migration_from: 2
+    indexes:
+      - name: "idx_user_email"
+        fields:
+          - name: "email"
+            order: "asc"
+        unique: true
+        type: "btree"
+      - name: "idx_user_name"
+        fields:
+          - name: "name"
+            order: "asc"
+        unique: false
+        type: "btree"
+      - name: "idx_user_metadata"
+        fields:
+          - name: "metadata"
+        unique: false
+        type: "gin"

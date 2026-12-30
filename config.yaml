@@ -13,19 +13,148 @@ kafka:
   group: "service-group"
 schemas:
   - name: "user"
+    entity_type: "temporal"
     current_version: 3
     versions:
       - version: 1
         fields:
-          name: { type: "string", required: true }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
+          email: 
+            type: 
+              character_varying: 255
+            required: false
       - version: 2
         fields:
-          name: { type: "string", required: true }
-          email: { type: "string", required: false }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
+          email: 
+            type: 
+              character_varying: 255
+            required: true
+            unique: true
+          phone: 
+            type: "text"
+            required: false
         migration_from: 1
       - version: 3
         fields:
-          name: { type: "string", required: true }
-          email: { type: "string", required: true }
-          phone: { type: "string", required: false }
+          name: 
+            type: 
+              character_varying: 100
+            required: true
+            indexed: true
+          email: 
+            type: 
+              character_varying: 255
+            required: true
+            unique: true
+          phone: 
+            type: "text"
+            required: false
+          age:
+            type: "small_integer"
+            required: false
+            min: 0
+            max: 120
+          score:
+            type: 
+              numeric:
+                precision: 10
+                scale: 2
+            required: false
+            default: 0.0
+          balance:
+            type: "money"
+            required: false
+            default: 0.0
+          is_active:
+            type: "boolean"
+            required: false
+            default: true
+          created_at:
+            type: 
+              timestamp:
+                with_time_zone: true
+            required: false
+          birth_date:
+            type: "date"
+            required: false
+          user_uuid:
+            type: "uuid"
+            required: false
+          metadata:
+            type: "jsonb"
+            required: false
+          ip_address:
+            type: "inet"
+            required: false
+          mac_address:
+            type: "mac_addr"
+            required: false
+          location:
+            type: "point"
+            required: false
+          tags:
+            type: 
+              array:
+                element_type: "text"
+                dimensions: 1
+            required: false
+          ratings:
+            type: 
+              array:
+                element_type: "integer"
+                dimensions: 1
+            required: false
+          settings:
+            type: "jsonb"
+            required: false
+          bit_field:
+            type:
+              bit:
+                length: 8
+                varying: false
+            required: false
+          search_vector:
+            type: "ts_vector"
+            required: false
+          valid_period:
+            type: "int4_range"
+            required: false
         migration_from: 2
+    indexes:
+      - name: "idx_user_email"
+        fields:
+          - name: "email"
+            order: "asc"
+        unique: true
+        type: "btree"
+      - name: "idx_user_name"
+        fields:
+          - name: "name"
+            order: "asc"
+        unique: false
+        type: "btree"
+      - name: "idx_user_created_at"
+        fields:
+          - name: "created_at"
+            order: "desc"
+        unique: false
+        type: "btree"
+      - name: "idx_user_metadata"
+        fields:
+          - name: "metadata"
+        unique: false
+        type: "gin"
+      - name: "idx_user_search"
+        fields:
+          - name: "search_vector"
+        unique: false
+        type: "gin"

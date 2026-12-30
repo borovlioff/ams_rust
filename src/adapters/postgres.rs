@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use sqlx::{PgPool, postgres::PgPoolOptions, Row};
 use sqlx::types::Json;
-use crate::domain::{DomainError, Entity, EntityId, SchemaVersion, Cursor};
+use crate::domain::{DomainError, Entity, EntityId, SchemaVersion, Cursor, IndexDefinition, IndexOrder};
 use crate::port::Storage;
 
 pub struct PostgresStorage {
@@ -14,6 +14,36 @@ impl PostgresStorage {
         let pool = PgPoolOptions::new().max_connections(10).connect(dsn).await?;
         Ok(Self { pool, table: table.to_string() })
     }
+    
+    pub async fn create_indexes(&self, indexes: &[IndexDefinition]) -> anyhow::Result<()> {
+        for index in indexes {
+            let mut fields = Vec::new();
+            for field in &index.fields {
+                let order = match field.order {
+                    IndexOrder::Asc => "ASC",
+                    IndexOrder::Desc => "DESC",
+                    IndexOrder::NullsFirst => "NULLS FIRST",
+                    IndexOrder::NullsLast => "NULLS LAST",
+                };
+                fields.push(format!("{} {}", field.name, order));
+            }
+            
+            let unique_str = if index.unique { "UNIQUE" } else { "" };
+            let index_type = index.r#type.to_postgres();
+            
+            let q = format!(
+                "CREATE {} INDEX IF NOT EXISTS {} ON {} USING {} ({})",
+                unique_str,
+                index.name,
+                self.table,
+                index_type,
+                fields.join(", ")
+            );
+            
+            sqlx::query(&q).execute(&self.pool).await?;
+        }
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -25,7 +55,6 @@ impl Storage for PostgresStorage {
         );
         sqlx::query(&q).execute(&self.pool).await?;
         
-        // Add created_at column if it doesn't exist (migration)
         let alter_q = format!(
             "DO $$ BEGIN ALTER TABLE {} ADD COLUMN created_at TIMESTAMPTZ DEFAULT NOW(); EXCEPTION WHEN duplicate_column THEN END $$",
             self.table
