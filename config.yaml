@@ -1,3 +1,14 @@
+modules:
+  cache: true          # отключить кэш Redis: false
+  http_api: true       # отключить HTTP API: false
+  kafka_ui: true       # отключить Kafka UI: false (только если Kafka настроена)
+
+# Мониторинг (отключение любого = логирование в файл)
+monitoring:
+  grafana: true        # Grafana dashboard
+  loki: true           # Loki log aggregation
+  promtail: true       # Promtail log shipper
+
 api:
   host: "0.0.0.0"
   port: 3000
@@ -8,6 +19,11 @@ redis:
   url: "redis://redis:6379"
   mode: "cache"
   ttl: 3600
+
+# Логирование в файл (используется когда monitoring.* = false)
+logging:
+  file: "logs/app.log"   # путь к файлу логов
+  level: "info"          # trace, debug, info, warn, error
 kafka:
   brokers: "kafka:19092"
   group: "service-group"

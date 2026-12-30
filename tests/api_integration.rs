@@ -35,10 +35,17 @@ async fn setup_test_app() -> (
     let cache = Arc::new(RedisAdapter::new(&redis_url, RedisMode::Cache { ttl_secs: 60 }).unwrap()) as Arc<dyn Cache>;
 
     let cfg = AppConfig {
+        modules: adaptive_microservice::config::ModulesConfig {
+            cache: true,
+            http_api: true,
+            kafka_ui: true,
+        },
         api: adaptive_microservice::config::ApiConfig { host: "0.0.0.0".into(), port: 0 },
         postgres: adaptive_microservice::config::PgConfig { dsn: pg_dsn, table: "test_entities".into() },
         redis: Some(adaptive_microservice::config::RedisConfig { url: redis_url, mode: "cache".into(), ttl: 60 }),
         kafka: None,
+        logging: None,
+        monitoring: None,
         schemas: vec![SchemaConfig {
             name: "user".into(),
             entity_type: EntityType::Default,
